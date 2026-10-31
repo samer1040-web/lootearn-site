@@ -66,53 +66,65 @@ export default function Cashout() {
   else if (!canWithdraw) buttonText = 'Invalid Amount';
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white p-6 pb-24">
-      <h1 className="text-2xl font-bold mb-6 mt-2">Cashout</h1>
+    <div className="min-h-screen bg-[#0a0a0a] text-white p-6 pb-24 md:p-10">
       
-      <div className="bg-[#161616] p-6 rounded-2xl border border-gray-800 text-center mb-6">
-        <p className="text-gray-400 mb-2">Available Balance</p>
-        <p className="text-4xl font-bold text-orange-500">{currentBalance} LE</p>
-        <p className="text-gray-400 text-sm mt-2">Every 1000 Cash = $1.00 USD</p>
-      </div>
-
-      <form onSubmit={handleWithdraw} className="bg-[#161616] p-6 rounded-2xl border border-gray-800 space-y-4">
-        <h2 className="text-lg font-bold mb-2">Withdraw to Binance</h2>
+      {/* حاوية جديدة لتوسيط المحتوى وتحديد عرضه على الكمبيوتر */}
+      <div className="w-full md:max-w-4xl md:mx-auto">
         
-        <div>
-          <label className="block text-sm text-gray-400 mb-1">Binance Wallet Address (BEP20)</label>
-          <input 
-            type="text" 
-            value={wallet} 
-            onChange={(e) => setWallet(e.target.value)} 
-            required 
-            className="w-full bg-black border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-orange-500" 
-            placeholder="Enter your Binance address" 
-          />
-        </div>
+        <h1 className="text-2xl md:text-4xl font-bold mb-6 mt-2 md:text-center md:mb-10">Cashout</h1>
+        
+        {/* تقسيم الشاشة إلى شبكة (عمود للرصيد وعمودين للنموذج) على الكمبيوتر */}
+        <div className="md:grid md:grid-cols-3 md:gap-8 md:items-start">
+          
+          {/* بطاقة الرصيد (تأخذ عموداً واحداً على الكمبيوتر) */}
+          <div className="bg-[#161616] p-6 rounded-2xl border border-gray-800 text-center mb-6 md:mb-0 md:sticky md:top-10">
+            <p className="text-gray-400 mb-2 md:text-lg">Available Balance</p>
+            <p className="text-4xl md:text-5xl font-bold text-orange-500">{currentBalance} LE</p>
+            <p className="text-gray-400 text-sm mt-2">Every 1000 Cash = $1.00 USD</p>
+          </div>
 
-        <div>
-          <label className="block text-sm text-gray-400 mb-1">Amount (Min {minWithdrawCash} LE)</label>
-          <input 
-            type="number" 
-            value={amount} 
-            onChange={(e) => setAmount(e.target.value)} 
-            required 
-            min={minWithdrawCash}
-            className="w-full bg-black border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:border-orange-500" 
-            placeholder="500" 
-          />
-        </div>
+          {/* نموذج السحب (يأخذ عمودين على الكمبيوتر) */}
+          <form onSubmit={handleWithdraw} className="bg-[#161616] p-6 md:p-8 rounded-2xl border border-gray-800 space-y-4 md:space-y-6 md:col-span-2">
+            <h2 className="text-lg md:text-xl font-bold mb-2 md:mb-4">Withdraw to Binance</h2>
+            
+            <div>
+              <label className="block text-sm md:text-base text-gray-400 mb-1 md:mb-2">Binance Wallet Address (BEP20)</label>
+              <input 
+                type="text" 
+                value={wallet} 
+                onChange={(e) => setWallet(e.target.value)} 
+                required 
+                className="w-full bg-black border border-gray-700 rounded-xl p-3 md:p-4 text-white focus:outline-none focus:border-orange-500" 
+                placeholder="Enter your Binance address" 
+              />
+            </div>
 
-        <button 
-          type="submit" 
-          disabled={!canWithdraw || loading}
-          className={`w-full font-bold py-3 rounded-xl mt-2 transition ${
-            !canWithdraw || loading ? 'bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-orange-500 text-white hover:bg-orange-600'
-          }`}
-        >
-          {buttonText}
-        </button>
-      </form>
+            <div>
+              <label className="block text-sm md:text-base text-gray-400 mb-1 md:mb-2">Amount (Min {minWithdrawCash} LE)</label>
+              <input 
+                type="number" 
+                value={amount} 
+                onChange={(e) => setAmount(e.target.value)} 
+                required 
+                min={minWithdrawCash}
+                className="w-full bg-black border border-gray-700 rounded-xl p-3 md:p-4 text-white focus:outline-none focus:border-orange-500" 
+                placeholder="500" 
+              />
+            </div>
+
+            <button 
+              type="submit" 
+              disabled={!canWithdraw || loading}
+              className={`w-full font-bold py-3 md:py-4 md:text-lg rounded-xl mt-2 md:mt-6 transition ${
+                !canWithdraw || loading ? 'bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-orange-500 text-white hover:bg-orange-600'
+              }`}
+            >
+              {buttonText}
+            </button>
+          </form>
+
+        </div>
+      </div>
     </div>
   );
 }

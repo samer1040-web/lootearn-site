@@ -14,7 +14,7 @@ import Admin from '@/pages/Admin';
 import ChatWidget from '@/components/ChatWidget';
 import QuizGame from '@/pages/QuizGame';
 import NotificationHandler from '@/components/NotificationHandler';
-import { supabase } from '@/lib/supabase'; // تأكد من مسار Supabase
+import { supabase } from '@/lib/supabase';
 
 function Pages() {
   const { page, user } = useApp();
@@ -36,20 +36,13 @@ function Pages() {
 }
 
 function Shell() {
-  const { page, user } = useApp(); 
+  // أضفنا navigate هنا لنستخدمه في زر الرجوع
+  const { page, user, navigate } = useApp(); 
   const isAdminPage = page === 'admin';
   const showNav = !isAdminPage;
 
-  // 1. أكواد الإعلانات الخاصة بك
+  // 1. أكواد الإعلانات (إعلان النقر محذوف، واللافتة موجودة)
   useEffect(() => {
-    if (!document.querySelector('script[src*="abscloud.org"]')) {
-      const popunder = document.createElement('script');
-      popunder.type = 'text/javascript';
-      popunder.async = true;
-      popunder.setAttribute('data-cfasync', 'false');
-      popunder.src = 'https://abscloud.org/1/90857fbb25850f303e91f9efef63067e';
-      document.body.appendChild(popunder);
-    }
     if (!document.querySelector('script[src*="bauval.org"]')) {
       const socialBar = document.createElement('script');
       socialBar.type = 'text/javascript';
@@ -60,37 +53,49 @@ function Shell() {
     }
   }, []);
 
-  // 👇 2. كود الطرد التلقائي بعد ساعتين من الخمول 👇
+  // 👇 2. كود التحكم في زر الرجوع في الجوال 👇
   useEffect(() => {
-    if (!user) return; // إذا لم يكن هناك مستخدم مسجل، لا تفعل شيئاً
+    // إضافة حالة وهمية لسجل المتصفح لكي نستطيع اعتراض زر الرجوع
+    window.history.pushState({ page: 'home' }, '', window.location.href);
 
-    let timeoutId: NodeJS.Timeout;
-
-    // دالة تسجيل الخروج
-    const handleLogout = async () => {
-      await supabase.auth.signOut();
-      localStorage.removeItem('loot_user'); // تأكد من اسم المتغير الذي تستخدمه
-      localStorage.removeItem('loot_page');
-      window.location.reload(); // إعادة تحميل الصفحة لطرد المستخدم
+    const handleBackButton = (event: PopStateEvent) => {
+      // إذا ضغط المستخدم على زر الرجوع، توجهه للصفحة الرئيسية
+      if (page !== 'home') {
+        navigate('home');
+        // إضافة حالة جديدة لمنع الخروج من الموقع إذا ضغط رجوع مرة أخرى
+        window.history.pushState({ page: 'home' }, '', window.location.href);
+      } else {
+        // إذا كان في الصفحة الرئيسية، امنعه من الخروج
+        window.history.pushState({ page: 'home' }, '', window.location.href);
+      }
     };
 
-    // إعادة ضبط المؤقت (تحدث عند حركة الماوس أو الكتابة)
+    window.addEventListener('popstate', handleBackButton);
+    return () => window.removeEventListener('popstate', handleBackButton);
+  }, [page, navigate]);
+
+  // 👇 3. كود الطرد التلقائي بعد ساعتين من الخمول 👇
+  useEffect(() => {
+    if (!user) return;
+
+    let timeoutId: ReturnType<typeof setTimeout>;
+
+    const handleLogout = async () => {
+      await supabase.auth.signOut();
+      localStorage.removeItem('loot_user');
+      localStorage.removeItem('loot_page');
+      window.location.reload(); 
+    };
+
     const resetTimer = () => {
       clearTimeout(timeoutId);
-      // 2 * 60 * 60 * 1000 تعني ساعتين (يمكنك تغيير 2 إلى 1 لساعة واحدة)
       timeoutId = setTimeout(handleLogout, 2 * 60 * 60 * 1000); 
     };
 
-    // الأحداث التي تعني أن المستخدم نشط
     const events = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'];
-    
-    // إضافة المستمعين
     events.forEach(event => window.addEventListener(event, resetTimer));
-    
-    // بدء المؤقت لأول مرة
     resetTimer();
 
-    // تنظيف الأحداث عند الخروج
     return () => {
       clearTimeout(timeoutId);
       events.forEach(event => window.removeEventListener(event, resetTimer));

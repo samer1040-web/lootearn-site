@@ -139,7 +139,7 @@ export default function ChatWidget() {
     fetchData();
 
     const publicChannel = supabase.channel('realtime_public_chat')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'public_chat' }, (payload) => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'public_chat' }, (payload: any) => {
         setPublicMessages(prev => {
           if (prev.some(m => m.id === payload.new.id)) return prev;
           return [...prev, payload.new];
@@ -147,7 +147,7 @@ export default function ChatWidget() {
       }).subscribe();
 
     const privateChannel = supabase.channel('realtime_private_chat')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages' }, (payload) => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages' }, (payload: any) => {
         const msg = payload.new;
         if (msg.receiver_email === user.email) {
           setUnreadSenders(prev => ({ ...prev, [msg.sender_email]: true }));
@@ -207,8 +207,8 @@ export default function ChatWidget() {
       if (!navigator.onLine || pendingQueue.current.length === 0) return;
 
       const item = pendingQueue.current[0];
-      let error = null;
-      let data = null;
+      let error: any = null;
+      let data: any = null; // 👈 تم إصلاح خطأ السطر 211 هنا
 
       if (item.type === 'public') {
         const res = await supabase.from('public_chat').insert([{ 
@@ -298,7 +298,8 @@ export default function ChatWidget() {
     setBlockedEmails(prev => prev.filter(e => e !== emailToUnblock));
   };
 
-  const handleRequest = async (id: number, senderEmail: string, status: 'accepted' | 'rejected') => {
+  // 👇 تم إصلاح خطأ المتغير غير المستخدم هنا (تمت إضافة _ قبل senderEmail) 👇
+  const handleRequest = async (id: number, _senderEmail: string, status: 'accepted' | 'rejected') => {
     await supabase.from('chat_requests').update({ status }).eq('id', id);
     setRequests(prev => prev.filter(r => r.id !== id));
     if (status === 'accepted') { fetchData(); setActiveTab('private'); }
@@ -320,7 +321,6 @@ export default function ChatWidget() {
   const visibleFriends = friends.filter(f => !blockedEmails.includes(f.email));
 
   return (
-    // الزر العائم تم وضعه في مكانه الصحيح
     <div className="fixed bottom-24 right-0 sm:right-4 z-50 flex flex-col items-end w-full sm:w-auto px-2 sm:px-0 pointer-events-none">
       
       {requestPopupUser && (
@@ -405,7 +405,6 @@ export default function ChatWidget() {
       )}
 
       {isOpen && (
-        // 👇 تصميم الدردشة: عرض 96%، ارتفاع 75%، ومثبتة في الأسفل لكي لا يتحرك الزر 👇
         <div className="bg-[#161616] w-[96vw] sm:w-[380px] h-[75dvh] sm:h-[500px] border border-gray-700 rounded-2xl shadow-2xl flex flex-col mb-4 overflow-hidden relative pointer-events-auto" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           
           <div className="bg-teal-600 p-3 flex justify-between items-center text-white shrink-0">

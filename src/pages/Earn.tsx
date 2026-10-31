@@ -46,102 +46,109 @@ export default function Earn() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white p-4 pb-24">
+    <div className="min-h-screen bg-[#0a0a0a] text-white p-4 pb-24 md:p-10">
       
-      <div className="flex items-center gap-2 mb-6 mt-2">
-        <span className="text-2xl">💰</span>
-        <h1 className="text-xl font-bold">Earn Money</h1>
-      </div>
-
-      <div className="flex p-1 bg-[#161616] rounded-2xl border border-gray-800 w-full max-w-md mx-auto mb-6 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] relative z-10">
-        <button
-          onClick={() => setActiveTab('offers')}
-          className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
-            activeTab === 'offers'
-              ? 'bg-gradient-to-r from-teal-600 to-teal-500 text-white shadow-[0_0_20px_rgba(20,184,166,0.6)]'
-              : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          <Zap className="h-4 w-4" />
-          OFFERS
-        </button>
-        <button
-          onClick={() => setActiveTab('videos')}
-          className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
-            activeTab === 'videos'
-              ? 'bg-gradient-to-r from-purple-600 to-purple-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.6)]'
-              : 'text-gray-400 hover:text-white'
-          }`}
-        >
-          <Video className="h-4 w-4" />
-          WATCH & EARN
-        </button>
-      </div>
-
-      {activeTab === 'offers' && (
-        <div className="grid grid-cols-2 gap-4 animate-in fade-in zoom-in duration-300">
-          {partners.map((partner, index) => (
-            <a
-              key={index}
-              href={partner.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative bg-[#161616] border border-orange-500/40 rounded-2xl p-6 flex flex-col items-center justify-center h-48 hover:bg-[#1a1a1a] transition cursor-pointer"
-              style={{ clipPath: 'polygon(0 0, 100% 0, 100% 85%, 85% 100%, 0 100%)' }}
-            >
-              <div className="absolute top-3 right-3 bg-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1">
-                {partner.badge}
-                <partner.badgeIcon className="h-3 w-3" />
-              </div>
-
-              <div className={`text-4xl font-bold mb-2 ${partner.color}`}>
-                {partner.logo}
-              </div>
-
-              <h3 className="text-sm font-bold mb-1">{partner.name}</h3>
-              <p className="text-[10px] text-gray-500 text-center mb-2">{partner.desc}</p>
-
-              <div className="flex gap-1">
-                {[...Array(5)].map((_, i) => (
-                  <Star 
-                    key={i} 
-                    className={`h-3 w-3 ${i < partner.stars ? 'fill-yellow-500 text-yellow-500' : 'fill-gray-700 text-gray-700'}`} 
-                  />
-                ))}
-              </div>
-            </a>
-          ))}
+      {/* حاوية جديدة لتوسيط المحتوى على الكمبيوتر */}
+      <div className="w-full md:max-w-5xl md:mx-auto">
+        
+        {/* تكبير الخط وتوسيطه على الكمبيوتر */}
+        <div className="flex items-center gap-2 mb-6 mt-2 md:justify-center md:mb-10">
+          <span className="text-2xl md:text-4xl">💰</span>
+          <h1 className="text-xl md:text-3xl font-bold">Earn Money</h1>
         </div>
-      )}
 
-      {activeTab === 'videos' && (
-        <div className="animate-in fade-in zoom-in duration-300 w-full max-w-md mx-auto">
-          <div className="relative bg-[#161616] border border-purple-500/50 shadow-[0_0_30px_rgba(168,85,247,0.2)] rounded-2xl p-8 flex flex-col items-center justify-center overflow-hidden">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-purple-500/20 blur-[60px] pointer-events-none"></div>
+        {/* تكبير عرض التبويبات قليلاً على الكمبيوتر */}
+        <div className="flex p-1 bg-[#161616] rounded-2xl border border-gray-800 w-full max-w-md mx-auto mb-6 md:max-w-xl shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] relative z-10">
+          <button
+            onClick={() => setActiveTab('offers')}
+            className={`flex-1 py-3 rounded-xl font-bold text-sm md:text-base transition-all duration-300 flex items-center justify-center gap-2 ${
+              activeTab === 'offers'
+                ? 'bg-gradient-to-r from-teal-600 to-teal-500 text-white shadow-[0_0_20px_rgba(20,184,166,0.6)]'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <Zap className="h-4 w-4 md:h-5 md:w-5" />
+            OFFERS
+          </button>
+          <button
+            onClick={() => setActiveTab('videos')}
+            className={`flex-1 py-3 rounded-xl font-bold text-sm md:text-base transition-all duration-300 flex items-center justify-center gap-2 ${
+              activeTab === 'videos'
+                ? 'bg-gradient-to-r from-purple-600 to-purple-500 text-white shadow-[0_0_20px_rgba(168,85,247,0.6)]'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <Video className="h-4 w-4 md:h-5 md:w-5" />
+            WATCH & EARN
+          </button>
+        </div>
 
-            <div className="text-6xl mb-4 text-purple-400 drop-shadow-[0_0_25px_rgba(168,85,247,0.8)]">
-              <PlayCircle className="h-20 w-20 animate-pulse" />
-            </div>
-            
-            <h2 className="text-xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-purple-500 drop-shadow-[0_0_10px_rgba(168,85,247,0.5)]">Watch & Earn</h2>
-            <p className="text-gray-400 text-center text-sm mb-6">
-              Watch short video ads and earn <strong>1 IQD</strong> instantly for each complete video.
-            </p>
+        {activeTab === 'offers' && (
+          /* إضافة md:grid-cols-3 لتصبح 3 أعمدة على الكمبيوتر */
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 animate-in fade-in zoom-in duration-300">
+            {partners.map((partner, index) => (
+              <a
+                key={index}
+                href={partner.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative bg-[#161616] border border-orange-500/40 rounded-2xl p-6 flex flex-col items-center justify-center h-48 md:h-64 hover:bg-[#1a1a1a] transition cursor-pointer"
+                style={{ clipPath: 'polygon(0 0, 100% 0, 100% 85%, 85% 100%, 0 100%)' }}
+              >
+                <div className="absolute top-3 right-3 bg-orange-600 text-white text-[10px] md:text-xs font-bold px-2 py-0.5 rounded flex items-center gap-1">
+                  {partner.badge}
+                  <partner.badgeIcon className="h-3 w-3 md:h-4 md:w-4" />
+                </div>
 
-            <button 
-              onClick={handleComingSoon}
-              className="w-full bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white py-4 rounded-xl font-bold text-lg shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all flex items-center justify-center gap-2"
-            >
-              <PlayCircle className="h-6 w-6" /> Start Watching
-            </button>
+                <div className={`text-4xl md:text-6xl font-bold mb-2 ${partner.color}`}>
+                  {partner.logo}
+                </div>
 
-            <div className="mt-4 flex items-center gap-2 text-xs text-purple-300 bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20">
-              <Zap className="h-3 w-3" /> Limit: 20 videos / 24 hours
+                <h3 className="text-sm md:text-lg font-bold mb-1">{partner.name}</h3>
+                <p className="text-[10px] md:text-xs text-gray-500 text-center mb-2 md:mb-4">{partner.desc}</p>
+
+                <div className="flex gap-1 md:gap-2">
+                  {[...Array(5)].map((_, i) => (
+                    <Star 
+                      key={i} 
+                      className={`h-3 w-3 md:h-5 md:w-5 ${i < partner.stars ? 'fill-yellow-500 text-yellow-500' : 'fill-gray-700 text-gray-700'}`} 
+                    />
+                  ))}
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'videos' && (
+          /* تكبير عرض البطاقة على الكمبيوتر md:max-w-2xl */
+          <div className="animate-in fade-in zoom-in duration-300 w-full max-w-md mx-auto md:max-w-2xl">
+            <div className="relative bg-[#161616] border border-purple-500/50 shadow-[0_0_30px_rgba(168,85,247,0.2)] rounded-2xl p-8 md:p-16 flex flex-col items-center justify-center overflow-hidden">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-purple-500/20 blur-[60px] pointer-events-none"></div>
+
+              <div className="text-6xl mb-4 text-purple-400 drop-shadow-[0_0_25px_rgba(168,85,247,0.8)]">
+                <PlayCircle className="h-20 w-20 md:h-32 md:w-32 animate-pulse" />
+              </div>
+              
+              <h2 className="text-xl md:text-4xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-purple-500 drop-shadow-[0_0_10px_rgba(168,85,247,0.5)]">Watch & Earn</h2>
+              <p className="text-gray-400 text-center text-sm md:text-lg mb-6 md:mb-10 md:max-w-lg">
+                Watch short video ads and earn <strong>1 IQD</strong> instantly for each complete video.
+              </p>
+
+              <button 
+                onClick={handleComingSoon}
+                className="w-full md:w-auto md:px-16 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white py-4 rounded-xl font-bold text-lg md:text-xl shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all flex items-center justify-center gap-2"
+              >
+                <PlayCircle className="h-6 w-6 md:h-8 md:w-8" /> Start Watching
+              </button>
+
+              <div className="mt-4 md:mt-8 flex items-center gap-2 text-xs md:text-sm text-purple-300 bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20">
+                <Zap className="h-3 w-3 md:h-4 md:w-4" /> Limit: 20 videos / 24 hours
+              </div>
             </div>
           </div>
-        </div>
-      )}
-
+        )}
+      </div>
     </div>
   );
 }
