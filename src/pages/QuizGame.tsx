@@ -225,12 +225,12 @@ export default function QuizGame() {
 
         setUserBalance(Number(userBalance) - Number(wager));
 
-        const gameUrl = `https://v8samerv8-a11y.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${data.room_code}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`;
+        const gameUrl = `https://samer1040-web.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${data.room_code}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`;
         window.open(gameUrl, '_blank');
       } else {
         // وضع 2 ضد 2: نتجاوز Supabase ونفتح اللعبة مباشرة
         const tempCode = Math.random().toString(36).substring(2, 6).toUpperCase();
-        const gameUrl = `https://v8samerv8-a11y.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${tempCode}&email=${user.email}&wager=0&nocache=${Date.now()}`;
+        const gameUrl = `https://samer1040-web.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${tempCode}&email=${user.email}&wager=0&nocache=${Date.now()}`;
         window.open(gameUrl, '_blank');
       }
       return;
@@ -270,10 +270,10 @@ export default function QuizGame() {
           });
           if (error || data.error) return setError(error?.message || data.error);
           setUserBalance(Number(userBalance) - Number(wager));
-          window.open(`https://v8samerv8-a11y.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`, '_blank');
+          window.open(`https://samer1040-web.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`, '_blank');
         } else {
           // وضع 2 ضد 2 (مجاني)
-          window.open(`https://v8samerv8-a11y.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=0&size=${gameMode}&nocache=${Date.now()}`, '_blank');
+          window.open(`https://samer1040-web.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=0&size=${gameMode}&nocache=${Date.now()}`, '_blank');
         }
         return;
       }
