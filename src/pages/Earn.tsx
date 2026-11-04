@@ -37,6 +37,26 @@ export default function Earn() {
       color: 'text-blue-400',
       url: `https://reward-me.eu/79f91f34-cd91-11f1-9b11-129a1c289511?ml_sub1=${userId}`,
       desc: 'Complete offers & surveys'
+    },
+    {
+      name: 'AdLoot',
+      logo: 'A',
+      badge: 'NEW',
+      badgeIcon: Flame,
+      stars: 5,
+      color: 'text-orange-400',
+      url: `https://adloot.io/wall?placementID=ce5cbec7-176c-49f9-84d5-5cd914f7501e&sid=${userId}`,
+      desc: 'Premium offers & rewards'
+    },
+    {
+      name: 'Timewall',
+      logo: 'T',
+      badge: 'NEW',
+      badgeIcon: Flame,
+      stars: 5,
+      color: 'text-purple-400',
+      url: `https://timewall.io/users/login?oid=fab666611b16f956&uid=${userId}`,
+      desc: 'Complete tasks & earn'
     }
   ];
 

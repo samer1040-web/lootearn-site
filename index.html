@@ -3,23 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <title>EarnFast - Earn Money Fast</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LootEarn</title>
+
+    <!-- Meta Tags -->
     <meta property="og:image" content="https://bolt.new/static/og_default.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://bolt.new/static/og_default.png" />
-    
-    <!-- 👇 كود التحقق من AdMaven 👇 -->
-    <meta name="admaven-placement" content="BpdU4qTsH" />
-    
-    <!-- 👇 كود التحقق من Dao.AD 👇 -->
-    <meta name="daopush-site-verification" content="3979e3747fb81835690cb266f76a90817c37176f">
 
-    <!-- 👇 كود التحقق من Kadam الجديد 👇 -->
+    <!-- AdMaven -->
+    <meta name="admaven-placement" content="BpdU4qTsh" />
+
+    <!-- Dao.AD -->
+    <meta name="daopush-site-verification" content="3979e3747fb81835690cb266f76a90817c37176f" />
+
+    <!-- Kadam -->
     <meta name="kadam-verification" content="kadam6b2b3288e3e4c7eb62cc5c698159e0ea" />
+
+    <!-- OneSignal Push Notifications -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        await OneSignal.init({
+          appId: "1a50720f-6c81-42b4-9501-3dcba0115bbc",
+          allowLocalhostAsSecureOrigin: true,
+          notifyButton: {
+            enable: false,
+          },
+        });
+      });
+    </script>
   </head>
   <body>
     <div id="root"></div>

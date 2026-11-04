@@ -48,7 +48,7 @@ const T = {
     confirmLeave: 'Are you sure you want to leave? If the game started, you will lose the challenge.',
     quizGame: 'Quiz Duel', threeDGame: '3D Shooter', freeMatch: 'Free Match', searchOpponent: 'Searching...',
     infoTitle: 'How to Play', infoText: 'Welcome to the Arena!\n\n1. Choose your game, challenge value, and mode.\n2. Click "Play Online" to find a random opponent.\n3. Or create a private room and share the code with a friend.\n4. Win to claim the prize!\n5. Warning: If you leave during the game, you automatically lose!', close: 'Got it!',
-    mode1v1: '1 vs 1', mode2v2: '2 vs 2', modeSelect: 'Mode'
+    mode1v1: '1 vs 1', mode2v2: '6 vs 6', modeSelect: 'Mode'
   },
   ar: {
     back: 'رجوع', title: 'صالة التحدي', sub: 'تحدى أصدقاءك أو لاعبين عبر الإنترنت!',
@@ -61,7 +61,7 @@ const T = {
     confirmLeave: 'هل أنت متأكد من المغادرة؟ إذا بدأت اللعبة سوف تخسر قيمة التحدي.',
     quizGame: 'تحدي الذكاء', threeDGame: 'لعبة التصويب 3D', freeMatch: 'مباراة مجانية', searchOpponent: 'جاري البحث...',
     infoTitle: 'كيف تلعب؟', infoText: 'مرحباً بك في صالة التحدي!\n\n1. اختر اللعبة، قيمة التحدي، ووضع اللعب.\n2. اضغط "لعب عبر الإنترنت" للبحث عن خصم عشوائي.\n3. أو أنشئ غرفة خاصة وشارك الكود مع صديقك.\n4. اربح لتحصل على الجائزة!\n5. تحذير: إذا خرجت من اللعبة، فأنت تخسر تلقائياً!', close: 'فهمت!',
-    mode1v1: '1 ضد 1', mode2v2: '2 ضد 2', modeSelect: 'الوضع'
+    mode1v1: '1 ضد 1', mode2v2: '6 ضد 6', modeSelect: 'الوضع'
   }
 };
 
@@ -175,7 +175,7 @@ export default function QuizGame() {
   const playOnline = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (selectedGame === '3d') {
-      window.open(`https://v8samerv8-a11y.github.io/turfwar-game/?autostart=quick&size=${gameMode}&nocache=${Date.now()}`, '_blank');
+      window.open(`https://samer1040-web.github.io/turfwar-game/?autostart=quick&size=${gameMode}&nocache=${Date.now()}`, '_blank');
       return;
     }
 
@@ -207,23 +207,32 @@ export default function QuizGame() {
     e.stopPropagation();
     setJoinCode('');
 
-    if (selectedGame === '3d') {
+        if (selectedGame === '3d') {
       if (!user?.email) return;
-      if (userBalance < wager) return setError(lang === 'ar' ? 'رصيدك غير كافٍ!' : 'Insufficient balance!');
+      
+      if (gameMode === 1) {
+        // وضع 1 ضد 1: نمر عبر Supabase كالمعتاد (مجاني أو مدفوع)
+        if (userBalance < wager) return setError(lang === 'ar' ? 'رصيدك غير كافٍ!' : 'Insufficient balance!');
 
-      const { data, error } = await supabase.rpc('create_3d_match', {
-        p_email: user.email,
-        p_wager: wager
-      });
+        const { data, error } = await supabase.rpc('create_3d_match', {
+          p_email: user.email,
+          p_wager: wager
+        });
 
-      if (error || data.error) {
-        return setError(error?.message || data.error);
+        if (error || data.error) {
+          return setError(error?.message || data.error);
+        }
+
+        setUserBalance(Number(userBalance) - Number(wager));
+
+        const gameUrl = `https://v8samerv8-a11y.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${data.room_code}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`;
+        window.open(gameUrl, '_blank');
+      } else {
+        // وضع 2 ضد 2: نتجاوز Supabase ونفتح اللعبة مباشرة
+        const tempCode = Math.random().toString(36).substring(2, 6).toUpperCase();
+        const gameUrl = `https://v8samerv8-a11y.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${tempCode}&email=${user.email}&wager=0&nocache=${Date.now()}`;
+        window.open(gameUrl, '_blank');
       }
-
-      setUserBalance(Number(userBalance) - Number(wager));
-
-      const gameUrl = `https://v8samerv8-a11y.github.io/turfwar-game/?autostart=create&size=${gameMode}&room=${data.room_code}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`;
-      window.open(gameUrl, '_blank');
       return;
     }
 
@@ -245,29 +254,29 @@ export default function QuizGame() {
   };
 
   const joinRoom = async () => {
-    if (selectedGame === '3d') {
-      if (!joinCode) return setError(lang === 'ar' ? 'أدخل كود الغرفة أولاً' : 'Enter room code first');
-      if (!user?.email) return;
-      if (userBalance < wager) return setError(lang === 'ar' ? 'رصيدك غير كافٍ!' : 'Insufficient balance!');
+          if (selectedGame === '3d') {
+        if (!joinCode) return setError(lang === 'ar' ? 'أدخل كود الغرفة أولاً' : 'Enter room code first');
+        if (!user?.email) return;
 
-      const formattedCode = joinCode.toUpperCase();
+        const formattedCode = joinCode.toUpperCase();
 
-      const { data, error } = await supabase.rpc('join_3d_match', {
-        p_room_code: formattedCode, 
-        p_email: user.email,
-        p_wager: wager
-      });
-
-      if (error || data.error) {
-        return setError(error?.message || data.error);
+        if (gameMode === 1) {
+          // وضع 1 ضد 1
+          if (userBalance < wager) return setError(lang === 'ar' ? 'رصيدك غير كافٍ!' : 'Insufficient balance!');
+          const { data, error } = await supabase.rpc('join_3d_match', {
+            p_room_code: formattedCode,
+            p_email: user.email,
+            p_wager: wager
+          });
+          if (error || data.error) return setError(error?.message || data.error);
+          setUserBalance(Number(userBalance) - Number(wager));
+          window.open(`https://v8samerv8-a11y.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`, '_blank');
+        } else {
+          // وضع 2 ضد 2 (مجاني)
+          window.open(`https://v8samerv8-a11y.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=0&size=${gameMode}&nocache=${Date.now()}`, '_blank');
+        }
+        return;
       }
-
-      setUserBalance(Number(userBalance) - Number(wager));
-
-      window.open(`https://v8samerv8-a11y.github.io/turfwar-game/?room=${formattedCode}&email=${user.email}&wager=${wager}&nocache=${Date.now()}`, '_blank');
-      return;
-    }
-
     if (!user?.email || !joinCode) return;
     
     const { data, error } = await supabase.rpc('join_game_secure', {
@@ -527,8 +536,8 @@ export default function QuizGame() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 md:gap-6 mb-6 relative z-20">
-            <div className="relative">
+          <div className={`grid ${(selectedGame === '3d' && gameMode === 6) ? 'grid-cols-1' : 'grid-cols-2'} gap-4 md:gap-6 mb-6 relative z-20`}>
+            <div className={(selectedGame === '3d' && gameMode === 6) ? 'hidden' : 'relative'}>
               <label className="text-sm md:text-base text-gray-400 mb-2 block font-medium">{t.wager}</label>
               <button 
                 onClick={(e) => { e.stopPropagation(); setOpenDropdown(openDropdown === 'wager' ? null : 'wager'); }}
@@ -572,8 +581,8 @@ export default function QuizGame() {
                       </button>
                     ))
                   ) : (
-                    [1, 2].map(val => (
-                      <button key={val} onClick={(e) => { e.stopPropagation(); setGameMode(val); setOpenDropdown(null); }} className={`w-full text-right px-4 py-3 md:px-6 md:py-4 md:text-lg font-bold hover:bg-gray-800 transition-colors ${gameMode === val ? 'text-orange-400 bg-gray-800/50' : 'text-white'}`}>
+                    [1, 6].map(val => (
+                      <button key={val} onClick={(e) => { e.stopPropagation(); setGameMode(val); setOpenDropdown(null); if (val === 6) setWager(0); }} className={`w-full text-right px-4 py-3 md:px-6 md:py-4 md:text-lg font-bold hover:bg-gray-800 transition-colors ${gameMode === val ? 'text-orange-400 bg-gray-800/50' : 'text-white'}`}>
                         {val === 1 ? t.mode1v1 : t.mode2v2}
                       </button>
                     ))

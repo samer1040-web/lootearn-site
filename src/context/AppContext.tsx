@@ -28,8 +28,18 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         .single();
       
       if (data && data.balance !== user.balance) {
-        // إذا الرصيد تغير بالسيرفر، نحدثه بالموقع فوراً
+        // حساب الفرق بين الرصيد القديم والجديد
+        const difference = data.balance - (user.balance || 0);
+        
+        // تحديث الرصيد في الواجهة
         setUser((prev: any) => ({ ...prev, balance: data.balance }));
+
+        // إذا زاد الرصيد، نطلق حدثاً مخصصاً لكي يظهر الإشعار
+        if (difference > 0) {
+          window.dispatchEvent(new CustomEvent('pointsEarned', {
+            detail: { amount: difference, newBalance: data.balance }
+          }));
+        }
       }
     };
 
@@ -40,8 +50,19 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, [user?.email, user?.balance]);
 
   useEffect(() => {
-    if (user) localStorage.setItem('loot_user', JSON.stringify(user));
-    else localStorage.removeItem('loot_user');
+    if (user) {
+      localStorage.setItem('loot_user', JSON.stringify(user));
+      
+      // 👇 ربط إيميل المستخدم بـ OneSignal 👇
+      (window as any).OneSignalDeferred = (window as any).OneSignalDeferred || [];
+      (window as any).OneSignalDeferred.push(async function(OneSignal: any) {
+        await OneSignal.login(user.email); // نربط الإشعارات بإيميل المستخدم
+      });
+      // 👆 --------------------------------- 👆
+
+    } else {
+      localStorage.removeItem('loot_user');
+    }
   }, [user]);
 
   useEffect(() => {

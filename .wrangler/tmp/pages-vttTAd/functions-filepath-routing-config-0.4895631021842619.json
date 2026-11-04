@@ -1,0 +1,13 @@
+{
+  "routes": [
+    {
+      "routePath": "/postback",
+      "mountPath": "/",
+      "method": "GET",
+      "module": [
+        "postback.ts:onRequestGet"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
