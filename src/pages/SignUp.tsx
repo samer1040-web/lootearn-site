@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { supabase } from '../supabaseClient'; // تم استدعاء قاعدة البيانات
+import { setSession } from '../session'; // ✅ استخدام دالة الجلسة الخاصة بك
 
 export default function SignUp() {
   const { navigate, setUser } = useApp();
@@ -15,33 +15,53 @@ export default function SignUp() {
     setLoading(true);
     setErrorMsg('');
 
-    // إرسال البيانات الحقيقية إلى Supabase
-    const { data, error } = await supabase
-      .from('app_users')
-      .insert([
-        { email: email, password: password, balance: 0 } // إضافة الإيميل والباسورد
-      ])
-      .select()
-      .single();
+    try {
+      // ✅ إرسال البيانات للسيرفر الآمن (auth-login) بدلاً من قاعدة البيانات
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/auth-login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          action: 'signup',
+          email: email,
+          password: password
+        }),
+      });
 
-    setLoading(false);
+      const data = await response.json();
 
-    if (error) {
-      console.error(error);
-      setErrorMsg("حدث خطأ: " + error.message);
-      return;
+      if (!response.ok) {
+        if (data.error === 'email_exists') {
+          setErrorMsg("هذا الإيميل مسجل مسبقاً، يرجى تسجيل الدخول.");
+        } else {
+          setErrorMsg("حدث خطأ أثناء إنشاء الحساب، تأكد من البيانات.");
+        }
+        setLoading(false);
+        return;
+      }
+
+            // ✅ حقن الإيميل داخل الجلسة لمنع صالة الألعاب من تسجيل الخروج
+      if (data.user) data.user.email = email; 
+      setSession(data);
+      
+      const loggedUser = { ...data.user, email: email };
+      setUser(loggedUser); 
+      localStorage.setItem('loot_user', JSON.stringify(loggedUser));
+      
+      navigate('earn'); 
+
+    } catch (err) {
+      setErrorMsg("فشل الاتصال بالسيرفر، يرجى المحاولة لاحقاً.");
+    } finally {
+      setLoading(false);
     }
-
-    // إذا نجح الحفظ، يتم تسجيل الدخول ونقله للعروض
-    setUser(data); 
-    navigate('earn'); 
   };
 
   return (
-    // الحاوية الرئيسية (متوسطة على الجوال والكمبيوتر)
     <div className="min-h-screen bg-black flex flex-col justify-center items-center p-6 text-white pb-20 md:p-10">
       
-      {/* حاوية البطاقة الجديدة: تظهر كبطاقة على الكمبيوتر، وتظل شفافة على الجوال */}
       <div className="w-full flex flex-col items-center md:bg-[#161616] md:p-10 md:rounded-3xl md:border md:border-gray-800 md:max-w-lg md:shadow-2xl">
         
         <h1 className="text-3xl md:text-4xl font-bold mb-8 text-orange-500">Create Account</h1>

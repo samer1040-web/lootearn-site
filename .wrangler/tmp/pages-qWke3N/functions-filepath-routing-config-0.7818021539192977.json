@@ -1,0 +1,21 @@
+{
+  "routes": [
+    {
+      "routePath": "/add-points",
+      "mountPath": "/",
+      "method": "POST",
+      "module": [
+        "add-points.ts:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/postback",
+      "mountPath": "/",
+      "method": "GET",
+      "module": [
+        "postback.ts:onRequestGet"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}

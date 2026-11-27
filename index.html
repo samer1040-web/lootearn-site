@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -6,21 +6,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LootEarn</title>
 
-    <!-- Meta Tags -->
-    <meta property="og:image" content="https://bolt.new/static/og_default.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://bolt.new/static/og_default.png" />
 
     <!-- AdMaven -->
-    <meta name="admaven-placement" content="BpdU4qTsh" />
-
-    <!-- Dao.AD -->
-    <meta name="daopush-site-verification" content="3979e3747fb81835690cb266f76a90817c37176f" />
+    <meta name='admaven-placement' content=BpdU4qTsH>
 
     <!-- Kadam -->
     <meta name="kadam-verification" content="kadam6b2b3288e3e4c7eb62cc5c698159e0ea" />
 
-    <!-- OneSignal Push Notifications -->
+    <!-- Mondiad (تم التعديل هنا) -->
+    <meta name="mnd-ver" content="kky9ffcmy1xz2umgxteng" />
+
+    <!-- 👇 سكربت تليجرام (تم إيقافه مؤقتاً لحل مشكلة البطء) 👇 -->
+    <!-- <script src="https://telegram.org/js/telegram-web-app.js?56"></script> -->
+    
+    <!-- 👇 تم إزالة سكربتات RichAds القديمة التي كانت تسبب المشكلة 👇 -->
+
+    <!-- 👇 تم تعطيل سكربت الإشعارات (OneSignal) 👇 -->
+    <!--
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
       window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -30,12 +34,17 @@
           allowLocalhostAsSecureOrigin: true,
           notifyButton: {
             enable: false,
-          },
+          }
         });
       });
     </script>
+    -->
+
+    <!-- 👇 سكربت إعلانات Mondiad البينية (اختبار مؤقت بدون شرط) 👇 -->
+    <script async src="https://ss.mrmnd.com/interstitial.js" data-mndintid="d3512e33-21ca-4eae-a657-ac995f50d153"></script>
+    
   </head>
-  <body>
+  <body class="bg-black text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

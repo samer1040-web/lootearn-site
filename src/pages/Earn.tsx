@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { Star, Flame, PlayCircle, Video, Zap } from 'lucide-react';
+import { supabase } from '@/lib/supabase'; 
+import { Star, Flame, PlayCircle, Video, Zap, Loader2, ArrowLeft, Gamepad2 } from 'lucide-react';
 
 export default function Earn() {
   const { user } = useApp();
-  const userId = user ? encodeURIComponent(user.email) : '';
+  const userId = user ? user.id : ''; 
   const [activeTab, setActiveTab] = useState<'offers' | 'videos'>('offers');
+  const [loadingPartner, setLoadingPartner] = useState<string | null>(null);
+  
+  // حالة التحكم في فتح الشركة داخل الموقع
+  const [iframeUrl, setIframeUrl] = useState<string | null>(null);
 
   const partners = [
     {
@@ -16,7 +21,8 @@ export default function Earn() {
       stars: 5,
       color: 'text-teal-400',
       url: `https://qufay.com/wall/pub_qEIcQ5lJS4a4fGfkwDkHURkY?subid=${userId}`,
-      desc: 'Fast tasks & surveys'
+      desc: 'Fast tasks & surveys',
+      isDynamic: false
     },
     {
       name: 'Wallunex',
@@ -26,7 +32,8 @@ export default function Earn() {
       stars: 4,
       color: 'text-green-400',
       url: `https://wallunex.com/wall?apiKey=bjfJ1dcewxjxHjkaZFQdYud688PjyiON&userId=${userId}`,
-      desc: 'More tasks & surveys'
+      desc: 'More tasks & surveys',
+      isDynamic: false
     },
     {
       name: 'MyLead',
@@ -36,7 +43,8 @@ export default function Earn() {
       stars: 5,
       color: 'text-blue-400',
       url: `https://reward-me.eu/79f91f34-cd91-11f1-9b11-129a1c289511?ml_sub1=${userId}`,
-      desc: 'Complete offers & surveys'
+      desc: 'Complete offers & surveys',
+      isDynamic: false
     },
     {
       name: 'AdLoot',
@@ -46,7 +54,8 @@ export default function Earn() {
       stars: 5,
       color: 'text-orange-400',
       url: `https://adloot.io/wall?placementID=ce5cbec7-176c-49f9-84d5-5cd914f7501e&sid=${userId}`,
-      desc: 'Premium offers & rewards'
+      desc: 'Premium offers & rewards',
+      isDynamic: false
     },
     {
       name: 'Timewall',
@@ -56,28 +65,83 @@ export default function Earn() {
       stars: 5,
       color: 'text-purple-400',
       url: `https://timewall.io/users/login?oid=fab666611b16f956&uid=${userId}`,
-      desc: 'Complete tasks & earn'
+      desc: 'Complete tasks & earn',
+      isDynamic: false
+    },
+    {
+      name: 'ClickWall',
+      logo: 'C',
+      badge: 'HOT',
+      badgeIcon: Flame,
+      stars: 5,
+      color: 'text-red-400',
+      url: `https://clickwall.net/app/iframe/10824/${userId}`,
+      desc: 'App installs & rewards',
+      isDynamic: false
+    },
+    {
+      name: 'Moonetix',
+      logo: 'MNX',
+      badge: 'NEW',
+      badgeIcon: Flame,
+      stars: 5,
+      color: 'text-emerald-400',
+      url: '#', 
+      desc: 'Secure App Installs',
+      isDynamic: true
+    },
+    {
+      name: 'SpawnTap',
+      logo: 'ST',
+      badge: 'HOT',
+      badgeIcon: Flame,
+      stars: 5,
+      color: 'text-yellow-400',
+      url: `https://offerwall.spawntap.com/?user_id=${userId}&sdk_key=6aa8b393-01e1-4189-9762-c529f341d7dd`,
+      desc: 'Earn coins & game rewards',
+      isDynamic: false
     }
   ];
 
-  // دالة الزر المؤقتة
   const handleComingSoon = () => {
     alert("إعلانات الفيديو قادمة قريباً! جاري ربط مزود خدمة جديد لضمان أفضل أرباح. (ترقبوا التحديثات).");
   };
 
+  const handleDynamicPartner = async (partnerName: string) => {
+    if (!userId) return alert("يجب تسجيل الدخول أولاً");
+    setLoadingPartner(partnerName);
+    try {
+      const { data, error } = await supabase.functions.invoke('get-moonetix-link', {
+        body: { user_id: userId }
+      });
+
+      if (error || !data?.url) throw new Error("فشل في توليد الرابط الآمن");
+      window.open(data.url, '_blank');
+    } catch (err: any) {
+      alert("حدث خطأ: " + err.message);
+    } finally {
+      setLoadingPartner(null);
+    }
+  };
+
+  const handlePartnerClick = (partner: any) => {
+    if (partner.name === 'SpawnTap') {
+      setIframeUrl(partner.url);
+    } else if (partner.isDynamic) {
+      handleDynamicPartner(partner.name);
+    } else {
+      window.open(partner.url, '_blank');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white p-4 pb-24 md:p-10">
-      
-      {/* حاوية جديدة لتوسيط المحتوى على الكمبيوتر */}
       <div className="w-full md:max-w-5xl md:mx-auto">
-        
-        {/* تكبير الخط وتوسيطه على الكمبيوتر */}
         <div className="flex items-center gap-2 mb-6 mt-2 md:justify-center md:mb-10">
           <span className="text-2xl md:text-4xl">💰</span>
           <h1 className="text-xl md:text-3xl font-bold">Earn Money</h1>
         </div>
 
-        {/* تكبير عرض التبويبات قليلاً على الكمبيوتر */}
         <div className="flex p-1 bg-[#161616] rounded-2xl border border-gray-800 w-full max-w-md mx-auto mb-6 md:max-w-xl shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] relative z-10">
           <button
             onClick={() => setActiveTab('offers')}
@@ -104,14 +168,11 @@ export default function Earn() {
         </div>
 
         {activeTab === 'offers' && (
-          /* إضافة md:grid-cols-3 لتصبح 3 أعمدة على الكمبيوتر */
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 animate-in fade-in zoom-in duration-300">
             {partners.map((partner, index) => (
-              <a
+              <div
                 key={index}
-                href={partner.url}
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={() => handlePartnerClick(partner)}
                 className="relative bg-[#161616] border border-orange-500/40 rounded-2xl p-6 flex flex-col items-center justify-center h-48 md:h-64 hover:bg-[#1a1a1a] transition cursor-pointer"
                 style={{ clipPath: 'polygon(0 0, 100% 0, 100% 85%, 85% 100%, 0 100%)' }}
               >
@@ -121,7 +182,7 @@ export default function Earn() {
                 </div>
 
                 <div className={`text-4xl md:text-6xl font-bold mb-2 ${partner.color}`}>
-                  {partner.logo}
+                  {loadingPartner === partner.name ? <Loader2 className="animate-spin h-10 w-10" /> : partner.logo}
                 </div>
 
                 <h3 className="text-sm md:text-lg font-bold mb-1">{partner.name}</h3>
@@ -135,13 +196,12 @@ export default function Earn() {
                     />
                   ))}
                 </div>
-              </a>
+              </div>
             ))}
           </div>
         )}
 
         {activeTab === 'videos' && (
-          /* تكبير عرض البطاقة على الكمبيوتر md:max-w-2xl */
           <div className="animate-in fade-in zoom-in duration-300 w-full max-w-md mx-auto md:max-w-2xl">
             <div className="relative bg-[#161616] border border-purple-500/50 shadow-[0_0_30px_rgba(168,85,247,0.2)] rounded-2xl p-8 md:p-16 flex flex-col items-center justify-center overflow-hidden">
               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-32 bg-purple-500/20 blur-[60px] pointer-events-none"></div>
@@ -169,6 +229,39 @@ export default function Earn() {
           </div>
         )}
       </div>
+
+      {/* 👇 تصميم الصفحة الكاملة (مطابق للموقع الثاني) 👇 */}
+      {iframeUrl && (
+        <div className="fixed inset-0 z-[100] bg-[#0f0f0f] flex flex-col">
+          {/* الشريط العلوي العريض */}
+          <div className="flex items-center justify-center py-4 md:py-5 px-4 bg-[#161616] border-b border-gray-800 shadow-sm relative">
+            
+            {/* زر الرجوع على اليسار */}
+            <button 
+              onClick={() => setIframeUrl(null)} 
+              className="absolute left-4 md:left-6 p-2 text-teal-400 hover:text-teal-300 transition-colors bg-teal-500/10 rounded-full"
+            >
+              <ArrowLeft className="h-6 w-6 md:h-7 md:w-7" />
+            </button>
+            
+            {/* الاسم والشعار في المنتصف */}
+            <div className="flex items-center gap-3">
+              <Gamepad2 className="h-7 w-7 md:h-8 md:w-8 text-teal-400" />
+              <span className="text-2xl md:text-3xl font-black text-white tracking-wide">LootEarn</span>
+            </div>
+          </div>
+          
+          {/* محتوى الشركة */}
+          <div className="flex-1 w-full bg-white">
+            <iframe
+              src={iframeUrl}
+              className="w-full h-full border-0"
+              allow="camera; microphone; autoplay; encrypted-media;"
+              title="Offerwall"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

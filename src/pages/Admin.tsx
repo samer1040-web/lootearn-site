@@ -1,58 +1,74 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/context/AppContext';
-import { Check, X, Users, Wallet, ArrowLeft, History, Calendar, Search, Trash2, Copy } from 'lucide-react';
+import { Check, X, Users, Wallet, ArrowLeft, History, Calendar, Search, Trash2, Copy, Gamepad2, Send, ShieldX } from 'lucide-react';
 
 export default function Admin() {
   const { navigate } = useApp();
-  const [activeTab, setActiveTab] = useState<'withdrawals' | 'users'>('withdrawals');
+  
+  const [activeTab, setActiveTab] = useState<'withdrawals' | 'rejected' | 'users' | 'game_earnings' | 'bot_earnings'>('withdrawals');
+  
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // تفاصيل المستخدم
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [userOffers, setUserOffers] = useState<any[]>([]);
 
-  // البحث والتحديد للمستخدمين
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserSelectionMode, setIsUserSelectionMode] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const userPressTimer = useRef<any>(null);
 
-  // التحديد للسحوبات
   const [isWithdrawalSelectionMode, setIsWithdrawalSelectionMode] = useState(false);
   const [selectedWithdrawalIds, setSelectedWithdrawalIds] = useState<string[]>([]);
   const withdrawalPressTimer = useRef<any>(null);
 
   const fetchData = async () => {
     setLoading(true);
-    const { data: wData } = await supabase.from('withdrawals').select('*').order('created_at', { ascending: false });
-    if (wData) setWithdrawals(wData);
+    
+    // 1. جلب السحوبات والمستخدمين من النافذة الآمنة
+    const { data, error } = await supabase.rpc('get_secure_admin_data');
 
-    const { data: uData } = await supabase.from('app_users').select('*').order('created_at', { ascending: false });
-    if (uData) setUsers(uData);
+    if (!error && data && data.success) {
+      setWithdrawals(data.withdrawals || []);
+      setUsers(data.users || []);
+    } else {
+      console.error("Admin Access Denied or Error:", error || data?.error);
+    }
+
+    // 2. جلب سجل المعاملات
+    const { data: tData } = await supabase.from('transactions').select('*').order('created_at', { ascending: false });
+    if (tData) setTransactions(tData);
     
     setLoading(false);
   };
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [activeTab]);
 
-  // --- دوال السحوبات ---
+  // --- دوال السحوبات (محدثة لاستخدام أوامر SQL الآمنة) ---
   const handleApprove = async (id: string) => {
-    await supabase.from('withdrawals').update({ status: 'Completed' }).eq('id', id);
+    const { error } = await supabase.rpc('admin_approve_withdrawal', { p_id: id });
+    if (error) alert(error.message);
     fetchData();
   };
 
-  const handleReject = async (withdrawal: any) => {
-    await supabase.from('withdrawals').update({ status: 'Rejected' }).eq('id', withdrawal.id);
-    const { data: user } = await supabase.from('app_users').select('balance').eq('id', withdrawal.user_id).single();
-    if (user) {
-      const newBalance = (user.balance || 0) + withdrawal.amount;
-      await supabase.from('app_users').update({ balance: newBalance }).eq('id', withdrawal.user_id);
-    }
+  const handleRefundReject = async (withdrawal: any) => {
+    if (!window.confirm("Are you sure you want to reject this request AND refund the user?")) return;
+    
+    const { error } = await supabase.rpc('admin_refund_reject', { p_id: withdrawal.id });
+    if (error) alert(error.message);
+    fetchData();
+  };
+
+  const handleFinalReject = async (id: string) => {
+    if (!window.confirm("Are you sure you want to FINAL REJECT this request? The user will NOT get their money back.")) return;
+    
+    const { error } = await supabase.rpc('admin_final_reject', { p_id: id });
+    if (error) alert(error.message);
     fetchData();
   };
 
@@ -202,6 +218,8 @@ export default function Admin() {
     );
   }
 
+  const rejectedWithdrawals = withdrawals.filter(w => w.status === 'Rejected');
+
   // ---------------- الشاشة الرئيسية ----------------
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white p-6 pb-10">
@@ -213,22 +231,30 @@ export default function Admin() {
         <h1 className="text-xl font-bold text-orange-500">Admin Dashboard</h1>
       </div>
 
-      <div className="flex gap-4 mb-6">
-        <button onClick={() => { setActiveTab('withdrawals'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`flex-1 py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'withdrawals' ? 'bg-orange-500 text-white' : 'bg-[#161616] text-gray-400'}`}>
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <button onClick={() => { setActiveTab('withdrawals'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'withdrawals' ? 'bg-orange-500 text-white' : 'bg-[#161616] text-gray-400'}`}>
           <Wallet className="h-5 w-5" /> Withdrawals
         </button>
-        <button onClick={() => { setActiveTab('users'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`flex-1 py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'users' ? 'bg-orange-500 text-white' : 'bg-[#161616] text-gray-400'}`}>
+        <button onClick={() => { setActiveTab('rejected'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'rejected' ? 'bg-red-600 text-white' : 'bg-[#161616] text-gray-400'}`}>
+          <ShieldX className="h-5 w-5" /> Rejected
+        </button>
+        <button onClick={() => { setActiveTab('users'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'users' ? 'bg-orange-500 text-white' : 'bg-[#161616] text-gray-400'}`}>
           <Users className="h-5 w-5" /> Users
+        </button>
+        <button onClick={() => { setActiveTab('game_earnings'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'game_earnings' ? 'bg-teal-500 text-white' : 'bg-[#161616] text-gray-400'}`}>
+          <Gamepad2 className="h-5 w-5" /> Games
+        </button>
+        <button onClick={() => { setActiveTab('bot_earnings'); setIsUserSelectionMode(false); setIsWithdrawalSelectionMode(false); }} className={`col-span-2 py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition ${activeTab === 'bot_earnings' ? 'bg-blue-500 text-white' : 'bg-[#161616] text-gray-400'}`}>
+          <Send className="h-5 w-5" /> Bot Earnings
         </button>
       </div>
 
       {loading ? (
         <p className="text-center text-gray-500 mt-10">Loading data...</p>
-      ) : activeTab === 'withdrawals' ? (
+      ) : (activeTab === 'withdrawals' || activeTab === 'rejected') ? (
         
-        // ================= قسم السحوبات =================
         <div>
-          {isWithdrawalSelectionMode ? (
+          {isWithdrawalSelectionMode && (
             <div className="flex items-center justify-between bg-[#1a1a1a] p-3 rounded-xl border border-gray-700 mb-4">
               <div className="flex items-center gap-3">
                 <button onClick={() => { setIsWithdrawalSelectionMode(false); setSelectedWithdrawalIds([]); }} className="text-gray-400 hover:text-white">
@@ -249,76 +275,92 @@ export default function Admin() {
                 </button>
               </div>
             </div>
-          ) : (
-            <p className="text-xs text-gray-500 mb-2 text-center">Long press on any withdrawal to select and delete.</p>
           )}
 
           <div className="space-y-4">
-            {withdrawals.length === 0 && <p className="text-gray-500 text-center">No withdrawals found.</p>}
-            {withdrawals.map((w) => {
-              const isSelected = selectedWithdrawalIds.includes(w.id);
-              
-              return (
-                <div 
-                  key={w.id} 
-                  onTouchStart={() => startWithdrawalPress(w.id)}
-                  onTouchEnd={cancelWithdrawalPress}
-                  onMouseDown={() => startWithdrawalPress(w.id)}
-                  onMouseUp={cancelWithdrawalPress}
-                  onMouseLeave={cancelWithdrawalPress}
-                  onClick={() => { if(isWithdrawalSelectionMode) toggleSelectWithdrawal(w.id); }}
-                  className={`bg-[#161616] border p-4 rounded-2xl flex flex-col gap-3 transition-all ${
-                    isSelected ? 'border-orange-500 bg-[#1f1a16]' : 'border-gray-800'
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                       {isWithdrawalSelectionMode && (
-                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'bg-orange-500 border-orange-500' : 'border-gray-600'}`}>
-                          {isSelected && <Check size={14} className="text-white" />}
+            {(() => {
+              const displayList = activeTab === 'withdrawals' 
+                ? withdrawals.filter(w => w.status === 'pending' || w.status === 'Completed')
+                : rejectedWithdrawals;
+
+              if (displayList.length === 0) return <p className="text-gray-500 text-center mt-10">No records found here.</p>;
+
+              return displayList.map((w) => {
+                const isSelected = selectedWithdrawalIds.includes(w.id);
+                const isFaucet = w.method === 'faucetpay';
+                
+                return (
+                  <div 
+                    key={w.id} 
+                    onTouchStart={() => startWithdrawalPress(w.id)}
+                    onTouchEnd={cancelWithdrawalPress}
+                    onMouseDown={() => startWithdrawalPress(w.id)}
+                    onMouseUp={cancelWithdrawalPress}
+                    onMouseLeave={cancelWithdrawalPress}
+                    onClick={() => { if(isWithdrawalSelectionMode) toggleSelectWithdrawal(w.id); }}
+                    className={`bg-[#161616] border p-4 rounded-2xl flex flex-col gap-3 transition-all ${
+                      isSelected ? 'border-orange-500 bg-[#1f1a16]' : 'border-gray-800'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-3">
+                         {isWithdrawalSelectionMode && (
+                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'bg-orange-500 border-orange-500' : 'border-gray-600'}`}>
+                            {isSelected && <Check size={14} className="text-white" />}
+                          </div>
+                        )}
+                        <div>
+                          <p className="font-bold text-lg text-white">{w.amount} IQD</p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-xs text-gray-400">User ID: {w.user_id.slice(0, 8)}...</p>
+                            <button onClick={(e) => { e.stopPropagation(); copyToClipboard(w.user_id); }} className="text-gray-500 hover:text-white">
+                              <Copy size={12} />
+                            </button>
+                          </div>
+                          
+                          <p className={`text-xs font-bold mt-1 uppercase ${isFaucet ? 'text-blue-400' : 'text-orange-400'}`}>
+                            Method: {w.method || 'Unknown'}
+                          </p>
+
+                          <div className="flex items-center gap-2 mt-1">
+                            <p className="text-xs text-gray-500">Wallet: {w.wallet_address}</p>
+                            <button onClick={(e) => { e.stopPropagation(); copyToClipboard(w.wallet_address); }} className="text-gray-500 hover:text-white">
+                              <Copy size={12} />
+                            </button>
+                          </div>
+                          <p className="text-xs text-gray-600 mt-1">{new Date(w.created_at).toLocaleString()}</p>
                         </div>
-                      )}
-                      <div>
-                        <p className="font-bold text-lg text-white">{w.amount} IQD</p>
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs text-gray-400">User ID: {w.user_id.slice(0, 8)}...</p>
-                          <button onClick={(e) => { e.stopPropagation(); copyToClipboard(w.user_id); }} className="text-gray-500 hover:text-white">
-                            <Copy size={12} />
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <p className="text-xs text-gray-500">Wallet: {w.wallet_address}</p>
-                          <button onClick={(e) => { e.stopPropagation(); copyToClipboard(w.wallet_address); }} className="text-gray-500 hover:text-white">
-                            <Copy size={12} />
-                          </button>
-                        </div>
-                        <p className="text-xs text-gray-600 mt-1">{new Date(w.created_at).toLocaleString()}</p>
                       </div>
+                      <span className={`px-3 py-1 rounded-lg text-xs font-bold ${w.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' : w.status === 'Completed' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}>
+                        {w.status}
+                      </span>
                     </div>
-                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${w.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' : w.status === 'Completed' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}>
-                      {w.status}
-                    </span>
+                    
+                    {w.status === 'pending' && !isWithdrawalSelectionMode && (
+                      <div className="flex flex-col gap-2 mt-2">
+                        <button onClick={() => handleApprove(w.id)} className="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-sm">
+                          <Check size={18} /> Approve & Pay
+                        </button>
+                        
+                        <div className="flex gap-2 w-full">
+                          <button onClick={() => handleRefundReject(w)} className="flex-1 bg-yellow-600 hover:bg-yellow-700 text-white py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-sm">
+                            Refund & Reject
+                          </button>
+                          <button onClick={() => handleFinalReject(w.id)} className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-sm">
+                            Final Reject
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  
-                  {w.status === 'pending' && !isWithdrawalSelectionMode && (
-                    <div className="flex gap-2 mt-2">
-                      <button onClick={() => handleApprove(w.id)} className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-sm">
-                        <Check size={18} /> Approve
-                      </button>
-                      <button onClick={() => handleReject(w)} className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl flex items-center justify-center gap-2 font-bold text-sm">
-                        <X size={18} /> Reject
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              });
+            })()}
           </div>
         </div>
 
-      ) : (
+      ) : activeTab === 'users' ? (
         
-        // ================= قسم المستخدمين =================
         <div>
           {isUserSelectionMode ? (
             <div className="flex items-center justify-between bg-[#1a1a1a] p-3 rounded-xl border border-gray-700 mb-4">
@@ -398,6 +440,47 @@ export default function Admin() {
             })}
           </div>
         </div>
+
+      ) : activeTab === 'game_earnings' ? (
+        
+        <div className="space-y-3">
+          {transactions.filter(t => t.source === 'game_hall').length === 0 ? (
+             <p className="text-gray-500 text-center mt-10">No game earnings found.</p>
+          ) : (
+            transactions.filter(t => t.source === 'game_hall').map((t) => (
+              <div key={t.id} className="bg-[#161616] border border-gray-800 p-4 rounded-xl flex justify-between items-center">
+                <div>
+                  <p className="font-bold text-sm text-white">{t.user_email}</p>
+                  <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                    <Calendar size={12} /> {new Date(t.created_at).toLocaleString()}
+                  </p>
+                </div>
+                <span className="font-bold text-teal-400">+{t.amount} PTS</span>
+              </div>
+            ))
+          )}
+        </div>
+
+      ) : (
+        
+        <div className="space-y-3">
+          {transactions.filter(t => t.source === 'telegram_bot').length === 0 ? (
+             <p className="text-gray-500 text-center mt-10">No bot earnings found.</p>
+          ) : (
+            transactions.filter(t => t.source === 'telegram_bot').map((t) => (
+              <div key={t.id} className="bg-[#161616] border border-gray-800 p-4 rounded-xl flex justify-between items-center">
+                <div>
+                  <p className="font-bold text-sm text-white">{t.user_email}</p>
+                  <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                    <Calendar size={12} /> {new Date(t.created_at).toLocaleString()}
+                  </p>
+                </div>
+                <span className="font-bold text-blue-400">+{t.amount} PTS</span>
+              </div>
+            ))
+          )}
+        </div>
+
       )}
     </div>
   );

@@ -13,112 +13,85 @@ import TasksHistory from '@/pages/TasksHistory';
 import Admin from '@/pages/Admin';
 import ChatWidget from '@/components/ChatWidget';
 import QuizGame from '@/pages/QuizGame';
+import TelegramGame from '@/pages/TelegramGame'; 
 import NotificationHandler from '@/components/NotificationHandler';
-import { supabase } from '@/lib/supabase';
+import { Swords, Wallet, User } from 'lucide-react';
 
 function Pages() {
   const { page, user } = useApp();
+  const isTelegram = typeof window !== 'undefined' && (
+    !!(window as any).Telegram?.WebApp?.initData || 
+    new URLSearchParams(window.location.search).get('app') === 'games'
+  );
 
   switch (page) {
-    case 'home': return <Home />;
+    case 'home': return user ? <Home /> : <SignIn />;
     case 'signin': return <SignIn />;
     case 'signup': return <SignUp />;
     case 'earn': return user ? <Earn /> : <SignIn />;
     case 'cashout': return user ? <Cashout /> : <SignIn />;
-    case 'games': return user ? <QuizGame /> : <SignIn />;
+    case 'games': return isTelegram ? <TelegramGame /> : (user ? <QuizGame /> : <SignIn />);
     case 'affiliates': return user ? <Affiliates /> : <SignIn />;
     case 'profile': return user ? <Profile /> : <SignIn />;
     case 'tasks': return user ? <TasksHistory /> : <SignIn />;
-    case 'admin': 
-      return (user && user.role === 'admin') ? <Admin /> : <Home />;
+    // 👇 تم التعديل هنا فقط (تغيير role إلى is_admin)
+    case 'admin': return (user && user.is_admin === true) ? <Admin /> : <Home />;
     default: return <Home />;
   }
 }
 
 function Shell() {
-  // أضفنا navigate هنا لنستخدمه في زر الرجوع
-  const { page, user, navigate } = useApp(); 
-  const isAdminPage = page === 'admin';
-  const showNav = !isAdminPage;
+  const { page, navigate } = useApp(); 
+  const isTelegram = typeof window !== 'undefined' && (
+    !!(window as any).Telegram?.WebApp?.initData || 
+    new URLSearchParams(window.location.search).get('app') === 'games'
+  );
+  
+  const showTopBar = page !== 'admin' && !isTelegram; 
+  const showSiteNav = page !== 'admin' && !isTelegram;
 
-  // 1. أكواد الإعلانات (إعلان النقر محذوف، واللافتة موجودة)
   useEffect(() => {
-    if (!document.querySelector('script[src*="bauval.org"]')) {
-      const socialBar = document.createElement('script');
-      socialBar.type = 'text/javascript';
-      socialBar.async = true;
-      socialBar.setAttribute('data-cfasync', 'false');
-      socialBar.src = 'https://bauval.org/14/e8ad20e34ee6c1d7e3b5d27174c8b1d9';
-      document.body.appendChild(socialBar);
+    const params = new URLSearchParams(window.location.search);
+    const isTg = !!(window as any).Telegram?.WebApp?.initData || params.get('app') === 'games';
+    
+    if (isTg && page !== 'games' && page !== 'cashout' && page !== 'profile') {
+      navigate('games');
     }
-  }, []);
-
-  // 👇 2. كود التحكم في زر الرجوع في الجوال 👇
-  useEffect(() => {
-    // إضافة حالة وهمية لسجل المتصفح لكي نستطيع اعتراض زر الرجوع
-    window.history.pushState({ page: 'home' }, '', window.location.href);
-
-    const handleBackButton = (event: PopStateEvent) => {
-      // إذا ضغط المستخدم على زر الرجوع، توجهه للصفحة الرئيسية
-      if (page !== 'home') {
-        navigate('home');
-        // إضافة حالة جديدة لمنع الخروج من الموقع إذا ضغط رجوع مرة أخرى
-        window.history.pushState({ page: 'home' }, '', window.location.href);
-      } else {
-        // إذا كان في الصفحة الرئيسية، امنعه من الخروج
-        window.history.pushState({ page: 'home' }, '', window.location.href);
-      }
-    };
-
-    window.addEventListener('popstate', handleBackButton);
-    return () => window.removeEventListener('popstate', handleBackButton);
-  }, [page, navigate]);
-
-  // 👇 3. كود الطرد التلقائي بعد ساعتين من الخمول 👇
-  useEffect(() => {
-    if (!user) return;
-
-    let timeoutId: ReturnType<typeof setTimeout>;
-
-    const handleLogout = async () => {
-      await supabase.auth.signOut();
-      localStorage.removeItem('loot_user');
-      localStorage.removeItem('loot_page');
-      window.location.reload(); 
-    };
-
-    const resetTimer = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(handleLogout, 2 * 60 * 60 * 1000); 
-    };
-
-    const events = ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'];
-    events.forEach(event => window.addEventListener(event, resetTimer));
-    resetTimer();
-
-    return () => {
-      clearTimeout(timeoutId);
-      events.forEach(event => window.removeEventListener(event, resetTimer));
-    };
-  }, [user]);
+  }, [navigate, page]);
 
   return (
     <div className="min-h-screen bg-black text-white">
-      {showNav && <TopBar />}
-      <main className={showNav ? "pb-16 pt-16" : ""}>
+      {showTopBar && <TopBar />}
+      
+      <main className={isTelegram ? "pb-16" : (showSiteNav ? "pb-16 pt-16" : "")}>
         <Pages />
       </main>
-      {showNav && <BottomNav />}
-      {showNav && user && <ChatWidget />}
-      {showNav && user && <NotificationHandler />}
+
+      {showSiteNav && <BottomNav />}
+      
+      {isTelegram && (
+        <div className="fixed bottom-0 left-0 right-0 bg-[#161616] border-t border-teal-500/30 flex justify-around items-center h-16 z-[100]" dir="rtl">
+          <button onClick={() => navigate('games')} className={`flex flex-col items-center justify-center w-full h-full ${page === 'games' ? 'text-teal-400' : 'text-gray-400'}`}>
+            <Swords className="w-5 h-5 mb-1" />
+            <span className="text-[10px] font-bold">الألعاب</span>
+          </button>
+          <button onClick={() => navigate('cashout')} className={`flex flex-col items-center justify-center w-full h-full ${page === 'cashout' ? 'text-teal-400' : 'text-gray-400'}`}>
+            <Wallet className="w-5 h-5 mb-1" />
+            <span className="text-[10px] font-bold">السحب</span>
+          </button>
+          <button onClick={() => navigate('profile')} className={`flex flex-col items-center justify-center w-full h-full ${page === 'profile' ? 'text-teal-400' : 'text-gray-400'}`}>
+            <User className="w-5 h-5 mb-1" />
+            <span className="text-[10px] font-bold">الملف</span>
+          </button>
+        </div>
+      )}
+      
+      <ChatWidget /> 
+      {showTopBar && <NotificationHandler />}
     </div>
   );
 }
 
 export default function App() {
-  return (
-    <AppProvider>
-      <Shell />
-    </AppProvider>
-  );
+  return <AppProvider><Shell /></AppProvider>;
 }
