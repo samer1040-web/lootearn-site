@@ -978,19 +978,28 @@ var onRequestGet = /* @__PURE__ */ __name(async (context2) => {
     } catch (e) {
     }
   }
-  const userId = url.searchParams.get("user_id");
-  const rewardStr = url.searchParams.get("reward");
-  const transactionId = url.searchParams.get("transaction_id");
-  const offerId = url.searchParams.get("offer_id");
+  const secret = url.searchParams.get("secret");
+  const expectedSecret = context2.env.POSTBACK_SECRET;
+  if (expectedSecret && secret !== expectedSecret) {
+    return new Response("Unauthorized: Invalid Secret Key", { status: 401 });
+  }
+  let userId = url.searchParams.get("user_id") || url.searchParams.get("subid");
+  let rewardStr = url.searchParams.get("reward") || url.searchParams.get("points");
+  let transactionId = url.searchParams.get("transaction_id") || url.searchParams.get("click_id");
+  const offerId = url.searchParams.get("offer_id") || "generic_offer";
   const status = url.searchParams.get("status");
   const hash = url.searchParams.get("hash");
   const revenue = url.searchParams.get("revenue");
   if (!userId || !rewardStr || !transactionId) return new Response("Missing parameters", { status: 400 });
-  if (status !== "1" && status !== "approved" && status !== "completed") return new Response("Offer not approved yet", { status: 200 });
+  const statusStr = status ? status.toLowerCase() : "";
+  if (statusStr !== "1" && statusStr !== "approved" && statusStr !== "completed") {
+    return new Response("Offer not approved yet", { status: 200 });
+  }
   const reward = parseFloat(rewardStr);
   if (isNaN(reward) || reward <= 0) return new Response("Invalid reward", { status: 400 });
   if (!supabaseUrl || !supabaseKey) return new Response("Server configuration error", { status: 500 });
   let provider = "adloot";
+  if (url.searchParams.has("subid") || url.searchParams.has("points")) provider = "qufay";
   if (hash && revenue) {
     provider = "timewall";
     const secretKey = context2.env.TIMEWALL_SECRET_KEY;
@@ -1002,9 +1011,7 @@ var onRequestGet = /* @__PURE__ */ __name(async (context2) => {
       return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
     }, "calcHash");
     const expectedHash = await calcHash(userId + revenue + secretKey);
-    if (expectedHash !== hash) {
-      return new Response("Invalid Timewall hash signature", { status: 403 });
-    }
+    if (expectedHash !== hash) return new Response("Invalid Timewall hash signature", { status: 403 });
   }
   const headers = {
     "apikey": supabaseKey,
@@ -1020,7 +1027,7 @@ var onRequestGet = /* @__PURE__ */ __name(async (context2) => {
         user_id: userId,
         provider,
         transaction_id: transactionId,
-        offer_id: offerId || "timewall_offer",
+        offer_id: offerId,
         reward,
         status
       })
@@ -1030,12 +1037,14 @@ var onRequestGet = /* @__PURE__ */ __name(async (context2) => {
       if (errText.includes("23505") || insertRes.status === 409) return new Response("Duplicate transaction", { status: 200 });
       return new Response(`DB error: ${errText}`, { status: 500 });
     }
-    const userRes = await fetch(`${supabaseUrl}/rest/v1/app_users?email=eq.${userId}&select=balance`, { headers });
+    const userRes = await fetch(`${supabaseUrl}/rest/v1/app_users?or=(id.eq.${userId},email.eq.${userId})&select=id,balance,email`, { headers });
     const users = await userRes.json();
     if (users && users.length > 0) {
-      const currentBalance = users[0].balance || 0;
+      const user = users[0];
+      const currentBalance = user.balance || 0;
       const newBalance = currentBalance + reward;
-      await fetch(`${supabaseUrl}/rest/v1/app_users?email=eq.${userId}`, {
+      const actualUserId = user.id;
+      await fetch(`${supabaseUrl}/rest/v1/app_users?id=eq.${actualUserId}`, {
         method: "PATCH",
         headers,
         body: JSON.stringify({ balance: newBalance })
@@ -1043,24 +1052,19 @@ var onRequestGet = /* @__PURE__ */ __name(async (context2) => {
       const oneSignalAppId = (context2.env.ONESIGNAL_APP_ID || "").trim();
       const oneSignalKey = (context2.env.ONESIGNAL_REST_API_KEY || "").trim();
       if (oneSignalAppId && oneSignalKey) {
-        const osRes = await fetch("https://api.onesignal.com/notifications?c=push", {
+        await fetch("https://api.onesignal.com/notifications?c=push", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Key ${oneSignalKey}`
-          },
+          headers: { "Content-Type": "application/json", "Authorization": `Key ${oneSignalKey}` },
           body: JSON.stringify({
             app_id: oneSignalAppId,
-            include_aliases: { external_id: [userId] },
+            include_aliases: { external_id: [actualUserId] },
             target_channel: "push",
             headings: { en: "LootEarn \u{1F389}" },
             contents: { en: `Success! You earned ${reward} IQD. Your balance is now ${newBalance} IQD.` }
           })
         });
-        const osData = await osRes.json();
-        return new Response(`Success. OneSignal Response: ${JSON.stringify(osData)}`, { status: 200 });
       }
-      return new Response("Success (No OneSignal keys)", { status: 200 });
+      return new Response("Success", { status: 200 });
     } else {
       return new Response("User not found", { status: 404 });
     }
@@ -1069,7 +1073,7 @@ var onRequestGet = /* @__PURE__ */ __name(async (context2) => {
   }
 }, "onRequestGet");
 
-// ../.wrangler/tmp/pages-t2lky4/functionsRoutes-0.6925308191500892.mjs
+// ../.wrangler/tmp/pages-i5vXWe/functionsRoutes-0.40749559697594295.mjs
 var routes = [
   {
     routePath: "/add-points",

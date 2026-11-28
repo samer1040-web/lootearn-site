@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase'; 
-import { Star, Flame, PlayCircle, Video, Zap, Loader2, ArrowLeft, Gamepad2 } from 'lucide-react';
+import { Star, Flame, PlayCircle, Video, Zap, Loader2, ArrowLeft, Gamepad2, ExternalLink } from 'lucide-react';
 
 export default function Earn() {
   const { user } = useApp();
@@ -125,7 +125,8 @@ export default function Earn() {
   };
 
   const handlePartnerClick = (partner: any) => {
-    if (partner.name === 'SpawnTap') {
+    // تم إضافة Qufay هنا لكي تفتح داخل الموقع مثل SpawnTap
+    if (partner.name === 'SpawnTap' || partner.name === 'Qufay') {
       setIframeUrl(partner.url);
     } else if (partner.isDynamic) {
       handleDynamicPartner(partner.name);
@@ -230,7 +231,7 @@ export default function Earn() {
         )}
       </div>
 
-      {/* 👇 تصميم الصفحة الكاملة (مطابق للموقع الثاني) 👇 */}
+      {/* 👇 تصميم الصفحة الكاملة للشركة 👇 */}
       {iframeUrl && (
         <div className="fixed inset-0 z-[100] bg-[#0f0f0f] flex flex-col">
           {/* الشريط العلوي العريض */}
@@ -249,6 +250,16 @@ export default function Earn() {
               <Gamepad2 className="h-7 w-7 md:h-8 md:w-8 text-teal-400" />
               <span className="text-2xl md:text-3xl font-black text-white tracking-wide">LootEarn</span>
             </div>
+
+            {/* 👇 زر فتح في تبويب جديد على اليمين 👇 */}
+            <button 
+              onClick={() => window.open(iframeUrl, '_blank')} 
+              className="absolute right-4 md:right-6 p-2 text-teal-400 hover:text-teal-300 transition-colors bg-teal-500/10 rounded-full"
+              title="Open in New Tab"
+            >
+              <ExternalLink className="h-5 w-5 md:h-6 md:w-6" />
+            </button>
+            
           </div>
           
           {/* محتوى الشركة */}

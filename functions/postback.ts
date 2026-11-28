@@ -19,14 +19,14 @@ export const onRequestGet = async (context: any) => {
   // 3. التحقق الأمني (مفتاح سري لمنع التلاعب)
   const secret = url.searchParams.get('secret');
   const expectedSecret = context.env.POSTBACK_SECRET;
-  // إذا تم إعداد المفتاح في Cloudflare، يجب أن يطابقه
   if (expectedSecret && secret !== expectedSecret) {
     return new Response('Unauthorized: Invalid Secret Key', { status: 401 });
   }
 
-  // 4. استخراج البيانات (دعم AdLoot, Timewall, Qufay)
+  // 4. استخراج البيانات (دعم AdLoot, Timewall, Qufay, Wallunex)
   let userId = url.searchParams.get('user_id') || url.searchParams.get('subid');
   let rewardStr = url.searchParams.get('reward') || url.searchParams.get('points');
+  const payoutStr = url.searchParams.get('payout'); // دعم Wallunex
   let transactionId = url.searchParams.get('transaction_id') || url.searchParams.get('click_id');
   const offerId = url.searchParams.get('offer_id') || 'generic_offer';
   const status = url.searchParams.get('status');
@@ -35,20 +35,35 @@ export const onRequestGet = async (context: any) => {
   const hash = url.searchParams.get('hash');
   const revenue = url.searchParams.get('revenue');
 
-  if (!userId || !rewardStr || !transactionId) return new Response('Missing parameters', { status: 400 });
+  if (!userId || (!rewardStr && !payoutStr) || !transactionId) {
+    return new Response('Missing parameters', { status: 400 });
+  }
   
-  // دعم حالة Qufay (approved) وباقي الشركات (1, completed)
+  // دعم الحالة (approved, 1, completed)
   const statusStr = status ? status.toLowerCase() : '';
   if (statusStr !== '1' && statusStr !== 'approved' && statusStr !== 'completed') {
     return new Response('Offer not approved yet', { status: 200 });
   }
 
-  const reward = parseFloat(rewardStr);
-  if (isNaN(reward) || reward <= 0) return new Response('Invalid reward', { status: 400 });
+  // 👇 حساب النقاط الذكي (هنا التعديل لـ Wallunex) 👇
+  let reward = 0;
+  if (payoutStr) {
+    // إذا أرسلت الشركة (payout) بالدولار، نضرب في 500 (أي 1000 نقطة للدولار ونصفها للزائر)
+    const payout = parseFloat(payoutStr);
+    if (!isNaN(payout) && payout > 0) {
+      reward = payout * 500;
+    }
+  } else if (rewardStr) {
+    // إذا أرسلت الشركة (reward) جاهزة (مثل Qufay)، نأخذها كما هي
+    reward = parseFloat(rewardStr);
+  }
+
+  if (isNaN(reward) || reward <= 0) return new Response('Invalid reward calculation', { status: 400 });
   if (!supabaseUrl || !supabaseKey) return new Response('Server configuration error', { status: 500 });
 
   let provider = 'adloot';
   if (url.searchParams.has('subid') || url.searchParams.has('points')) provider = 'qufay';
+  if (payoutStr) provider = 'wallunex';
 
   // 5. التحقق من طلبات Timewall (نظام الحماية Hash)
   if (hash && revenue) {
@@ -75,7 +90,7 @@ export const onRequestGet = async (context: any) => {
   };
 
   try {
-    // 6. تسجيل العملية في قاعدة البيانات (لمنع التكرار)
+    // 6. تسجيل العملية في قاعدة البيانات
     const insertRes = await fetch(`${supabaseUrl}/rest/v1/offerwall_transactions`, {
       method: 'POST',
       headers,
@@ -95,7 +110,7 @@ export const onRequestGet = async (context: any) => {
       return new Response(`DB error: ${errText}`, { status: 500 });
     }
 
-    // 7. جلب الرصيد وتحديثه (تم إصلاح البحث ليبحث بـ ID أو Email)
+    // 7. جلب الرصيد وتحديثه
     const userRes = await fetch(`${supabaseUrl}/rest/v1/app_users?or=(id.eq.${userId},email.eq.${userId})&select=id,balance,email`, { headers });
     const users = await userRes.json();
 
@@ -103,7 +118,7 @@ export const onRequestGet = async (context: any) => {
       const user = users[0];
       const currentBalance = user.balance || 0;
       const newBalance = currentBalance + reward;
-      const actualUserId = user.id; // المعرف الحقيقي من قاعدة البيانات
+      const actualUserId = user.id;
 
       await fetch(`${supabaseUrl}/rest/v1/app_users?id=eq.${actualUserId}`, {
         method: 'PATCH',
